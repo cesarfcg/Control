@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Manual técnico do Control: requisitos, instalação, configuração e arquitetura.">
+  <title>Manual técnico | Control</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Control<span>.</span></a>
+    <nav aria-label="Navegação principal">
+      <a href="manual-usuario.html">Manual do usuário</a>
+      <a href="manual-tecnico.html" aria-current="page">Manual técnico</a>
+      <a href="https://github.com/lucasthierry9/Control">Repositório</a>
+    </nav>
+  </header>
+
+  <main class="document">
+    <a class="back-link" href="index.html">← Documentação</a>
+    <p class="eyebrow">GUIA TÉCNICO</p>
+    <h1>Manual técnico</h1>
+    <p class="lead">Como instalar, executar e entender a estrutura do Control.</p>
+
+    <nav class="contents" aria-label="Nesta página">
+      <strong>Nesta página</strong>
+      <a href="#visao">Visão geral</a>
+      <a href="#requisitos">Requisitos</a>
+      <a href="#instalacao">Instalação local</a>
+      <a href="#configuracao">Configuração</a>
+      <a href="#arquitetura">Arquitetura</a>
+      <a href="#dados">Modelo de dados</a>
+      <a href="#acesso">Contas e acesso</a>
+      <a href="#problemas">Problemas comuns</a>
+      <a href="#pages">Publicar esta documentação</a>
+    </nav>
+
+    <section id="visao">
+      <h2>1. Visão geral</h2>
+      <p>Control é uma aplicação web de gestão empresarial. Oferece cadastros, vendas, compras, movimentações de estoque, painéis e relatórios.</p>
+      <ul>
+        <li><strong>Servidor:</strong> Python 3.11 e Django 5.2.6.</li>
+        <li><strong>Interface:</strong> templates Django, HTML, CSS, JavaScript e Bootstrap.</li>
+        <li><strong>Dados locais:</strong> SQLite, configurado em <code>config/settings.py</code>.</li>
+        <li><strong>Deploy previsto:</strong> Docker Compose, PostgreSQL 15, Gunicorn e Nginx.</li>
+        <li><strong>Dependências Python:</strong> listadas em <code>requirements.txt</code>.</li>
+      </ul>
+    </section>
+
+    <section id="requisitos">
+      <h2>2. Requisitos</h2>
+      <ul>
+        <li>Python 3.11 e pip.</li>
+        <li>Git para clonar o repositório.</li>
+        <li>Um sistema operacional com suporte a ambiente virtual Python.</li>
+        <li>Para a alternativa com contêineres: Docker Engine e Docker Compose.</li>
+      </ul>
+      <p>Na execução local, o SQLite é fornecido pela biblioteca padrão do Python, portanto não precisa de servidor de banco de dados separado.</p>
+    </section>
+
+    <section id="instalacao">
+      <h2>3. Instalação e execução local</h2>
+      <p>Execute os comandos abaixo em um terminal. Eles criam um ambiente isolado, instalam as dependências, preparam o banco e iniciam o servidor de desenvolvimento.</p>
+      <pre><code>git clone https://github.com/lucasthierry9/Control.git
+cd Control
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver</code></pre>
+      <p>No Windows PowerShell, crie o ambiente com <code>py -3.11 -m venv .venv</code> e ative-o com <code>.venv\Scripts\Activate.ps1</code>. Depois, use os mesmos comandos <code>python -m pip</code> e <code>python manage.py</code>.</p>
+      <p><strong>Resultado esperado:</strong> o Django informa que está servindo em <code>http://127.0.0.1:8000/</code>. Abra esse endereço no navegador; a página inicial do Control deve aparecer.</p>
+      <h3>Criar usuário administrador</h3>
+      <p>Em outro terminal, com o ambiente virtual ativado, execute <code>python manage.py createsuperuser</code>. Siga as perguntas para criar uma conta de administração do Django; ela pode acessar <code>/admin/</code>.</p>
+      <h3>Carregar dados fictícios (opcional)</h3>
+      <p>Depois de criar uma conta da empresa, preencha os registros de demonstração usando o e-mail da empresa:</p>
+      <pre><code>python manage.py load_demo_data --email seu-email@exemplo.com</code></pre>
+      <p>O comando pode ser repetido sem duplicar os dados de demonstração.</p>
+    </section>
+
+    <section id="configuracao">
+      <h2>4. Configuração e variáveis de ambiente</h2>
+      <p>A execução local usa SQLite e pode ser iniciada sem arquivo <code>.env</code>. As configurações principais ficam em <code>config/settings.py</code>.</p>
+      <p>O repositório inclui <code>.env.example</code> como referência para as variáveis esperadas pelo Docker Compose. Copie-o para <code>.env</code> e substitua os valores de exemplo; nunca use a chave ou senha demonstrada como credencial real.</p>
+      <pre><code>cp .env.example .env</code></pre>
+      <div class="callout">
+        <strong>Importante para Docker:</strong> no estado atual do repositório, <code>config/settings.py</code> ativa SQLite e lê <code>DEBUG</code> como texto do ambiente; o serviço PostgreSQL do Compose só será usado depois de configurar a aplicação para selecionar PostgreSQL e converter <code>DEBUG</code> em booleano. Não publique o serviço com os valores de exemplo, <code>DEBUG=True</code> ou uma chave de desenvolvimento.
+      </div>
+      <h3>Executar com Docker Compose</h3>
+      <p>Além dos pré-requisitos locais, instale Docker Engine e Docker Compose. Antes de iniciar os contêineres, ajuste em <code>config/settings.py</code> a configuração ativa de <code>DEBUG</code> e <code>DATABASES</code> para ler as variáveis de ambiente que o Compose fornece:</p>
+      <pre><code>DEBUG = os.environ.get("DEBUG", "True").lower() == "true"
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ.get("POSTGRES_DB"),
+        "USER": os.environ.get("POSTGRES_USER"),
+        "PASSWORD": os.environ.get("POSTGRES_PASSWORD"),
+        "HOST": os.environ.get("DB_HOST", "db"),
+        "PORT": os.environ.get("DB_PORT", "5432"),
+    }
+}</code></pre>
+      <p>Configure também <code>ALLOWED_HOSTS</code> em <code>settings.py</code> com os endereços reais que acessarão o serviço; não use <code>"*"</code> em produção. Depois, na raiz do repositório:</p>
+      <pre><code>cp .env.example .env
+# Edite .env: gere uma SECRET_KEY e uma senha PostgreSQL fortes; mantenha DEBUG=False.
+docker compose up -d --build
+docker compose ps
+docker compose exec web python manage.py createsuperuser</code></pre>
+      <p><strong>Resultado esperado:</strong> <code>docker compose ps</code> mostra os serviços <code>db</code>, <code>web</code> e <code>nginx</code> ativos. Acesse <code>http://localhost/</code>; para acompanhar a inicialização, use <code>docker compose logs -f web nginx</code>. Para parar os serviços sem apagar os dados persistentes, execute <code>docker compose down</code>.</p>
+      <p>Para uma instalação local, mantenha o banco SQLite. Para deploy, reveja as configurações de produção do Django, incluindo <code>SECRET_KEY</code>, <code>DEBUG</code>, <code>ALLOWED_HOSTS</code>, banco de dados, HTTPS e envio de e-mail.</p>
+    </section>
+
+    <section id="arquitetura">
+      <h2>5. Arquitetura</h2>
+      <p>O projeto é um monólito Django: cada aplicativo reúne uma parte da interface e das regras de negócio. As rotas principais são declaradas em <code>config/urls.py</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Aplicativo</th><th>Responsabilidade</th></tr></thead>
+          <tbody>
+            <tr><td><code>control</code></td><td>Modelos centrais, dados de negócio, ferramentas e página inicial.</td></tr>
+            <tr><td><code>usuarios</code></td><td>Contas de empresa e funcionário, autenticação, perfil e senhas.</td></tr>
+            <tr><td><code>cadastros</code></td><td>Clientes, produtos, categorias, funcionários, fornecedores e vendedores.</td></tr>
+            <tr><td><code>estoque</code></td><td>Depósitos, movimentações, verificação de saldo e pedidos de compra.</td></tr>
+            <tr><td><code>vendas</code></td><td>Pedidos de venda, histórico e exportação de relatórios.</td></tr>
+            <tr><td><code>dashboard</code></td><td>Resumo e gráficos de vendas, clientes e produtos.</td></tr>
+            <tr><td><code>config</code></td><td>Configurações do Django, rotas globais, ASGI e WSGI.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Fluxo de uma requisição</h3>
+      <ol>
+        <li>O navegador envia uma requisição HTTP ao Django.</li>
+        <li><code>config/urls.py</code> direciona a URL para o aplicativo correspondente.</li>
+        <li>A view verifica a conta, processa dados e consulta ou atualiza os modelos.</li>
+        <li>O Django renderiza um template HTML ou devolve um arquivo de relatório.</li>
+      </ol>
+      <p>No Compose, o Nginx encaminha as requisições para o serviço web. O contêiner web usa Gunicorn para executar a aplicação Django.</p>
+    </section>
+
+    <section id="dados">
+      <h2>6. Modelo de dados</h2>
+      <p>Os modelos de domínio ficam principalmente em <code>control/models.py</code>. O diagrama abaixo mostra as relações mais importantes; várias tabelas auxiliares e campos foram omitidos para facilitar a leitura.</p>
+      <div class="diagram" role="img" aria-label="Diagrama simplificado das relações entre empresa, funcionário, cadastros, compras, vendas e estoque">
+        <pre>Usuario (empresa)
+  ├── Funcionario ─── Usuario (conta do funcionário)
+  ├── Cliente
+  ├── Fornecedor
+  ├── Categoria_Produto ─── Produto
+  ├── Vendedor
+  ├── Deposito ──────────── Estoque_Produto ─── Produto
+  ├── Movimentacao ──────── Produto + Deposito
+  ├── Pedidos_Compra ────── Produto + Fornecedor + Deposito
+  └── Pedidos_Venda ─────── Produto + Cliente + Vendedor</pre>
+      </div>
+      <p>Os dados operacionais pertencem a uma empresa. Funcionários são associados a uma empresa; a função <code>empresa_do_usuario</code>, em <code>control/utils.py</code>, resolve a empresa correspondente à conta autenticada.</p>
+      <p>Compras concluídas aumentam o estoque e vendas concluídas diminuem o estoque. Movimentações também atualizam o saldo; o código impede operações que deixariam o estoque negativo.</p>
+      <p>As alterações no esquema do banco são versionadas em arquivos de migração nas pastas <code>migrations/</code> de cada aplicativo. Após atualizar o código, aplique-as com <code>python manage.py migrate</code>.</p>
+    </section>
+
+    <section id="acesso">
+      <h2>7. Contas e acesso</h2>
+      <ul>
+        <li>A conta pública representa uma empresa. O login usa e-mail, não nome de usuário.</li>
+        <li>A empresa cadastra funcionários pela área <strong>Cadastros → Funcionários</strong>.</li>
+        <li>As páginas do painel, cadastros, vendas e estoque exigem autenticação.</li>
+        <li>O modelo de conta herda os campos de permissão do Django. A conta administrativa criada com <code>createsuperuser</code> usa o painel <code>/admin/</code>.</li>
+      </ul>
+      <p>Os grupos do Django não são criados automaticamente pelas migrações atuais. Não trate nomes de grupo como uma política de permissão configurada sem verificar o ambiente.</p>
+    </section>
+
+    <section id="problemas">
+      <h2>8. Problemas comuns</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sintoma</th><th>Verificação ou solução</th></tr></thead>
+          <tbody>
+            <tr><td><code>python</code> não encontrado ou versão incompatível</td><td>Confirme a instalação do Python 3.11. No Windows, tente <code>py -3.11</code>; no Linux/macOS, tente <code>python3.11</code>.</td></tr>
+            <tr><td>Erro ao instalar dependências</td><td>Ative o ambiente virtual e execute novamente <code>python -m pip install -r requirements.txt</code>.</td></tr>
+            <tr><td>Erro dizendo que há migrações pendentes</td><td>Execute <code>python manage.py migrate</code> na pasta que contém <code>manage.py</code>.</td></tr>
+            <tr><td>Porta 8000 já está em uso</td><td>Inicie o Django em outra porta, por exemplo <code>python manage.py runserver 8001</code>.</td></tr>
+            <tr><td>Pedido ou movimentação não pode ser concluído</td><td>Confira se o produto tem saldo suficiente e se há cadastro de produto, cliente, vendedor e depósito conforme a operação.</td></tr>
+            <tr><td>Recuperação de senha não envia e-mail</td><td>O backend de e-mail padrão envia mensagens ao console. Configure um serviço de e-mail antes de esperar entregas em uma caixa de entrada.</td></tr>
+            <tr><td>PostgreSQL do Docker não é usado</td><td>A configuração atual do Django está em SQLite. Configure <code>DATABASES</code> para PostgreSQL e valide a leitura de <code>DEBUG</code> antes de iniciar os serviços.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pages">
+      <h2>9. Publicar a documentação no GitHub Pages</h2>
+      <ol>
+        <li>Envie a pasta <code>docs/</code> e o workflow <code>.github/workflows/pages.yml</code> para a branch <code>main</code>.</li>
+        <li>No GitHub, abra <strong>Settings → Pages</strong> e escolha <strong>GitHub Actions</strong> como origem de publicação.</li>
+        <li>Abra a aba <strong>Actions</strong> e confirme que o workflow de publicação terminou com sucesso.</li>
+        <li>Use o endereço mostrado na configuração do Pages para abrir a página inicial.</li>
+      </ol>
+      <p>O workflow publica os arquivos estáticos de <code>docs/</code> sempre que essa pasta muda na branch <code>main</code>, ou quando é iniciado manualmente. A documentação é estática e não expõe o banco de dados nem executa o Django.</p>
+    </section>
+
+    <p class="updated">Dependências conferidas em <code>requirements.txt</code>; revise este manual quando a arquitetura ou as instruções de instalação mudarem.</p>
+  </main>
+
+  <footer>
+    <a href="index.html">Documentação</a>
+    <a href="manual-usuario.html">Manual do usuário</a>
+  </footer>
+</body>
+</html>

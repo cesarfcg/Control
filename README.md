@@ -2,6 +2,12 @@
 
 O **Control** é um sistema web de gestão empresarial que centraliza o cadastro de produtos, clientes, fornecedores e funcionários, o controle de estoque e o registro de compras e vendas. Por meio de dashboards, gráficos e relatórios, permite que empresas acompanhem suas operações e consultem informações para apoiar a administração do negócio.
 
+## Documentação
+
+- [Manual do usuário](docs/manual-usuario.html): tarefas comuns para empresas e funcionários.
+- [Manual técnico](docs/manual-tecnico.html): instalação, configuração, arquitetura e dados.
+- [Site de documentação](docs/index.html): página inicial da documentação, publicada pelo GitHub Pages.
+
 ## Tecnologias previstas e utilizadas
 
 | Área | Tecnologias |
