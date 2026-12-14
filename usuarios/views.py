@@ -7,6 +7,7 @@ from django.contrib.auth.views import LoginView
 from django.contrib.auth import login
 from django.contrib import messages
 from django.contrib.auth.models import Group
+from control.utils import empresa_do_usuario, filtrar_empresa
 
 
 def cadastrar_usuario(request):
@@ -42,17 +43,21 @@ def cadastrar_usuario(request):
 @login_required
 def perfil(request):
 
-    total_vendas = Pedidos_Venda.objects.filter(status='concluido').count()
-
-    total_produtos = Produto.objects.count()
-
     user = request.user
+    total_vendas = filtrar_empresa(
+        Pedidos_Venda.objects.all(), user
+    ).filter(status='concluido').count()
+    total_produtos = Produto.objects.filter(
+        empresa=empresa_do_usuario(user)
+    ).count()
     
     # Caso seja empresa → envia apenas os dados do usuário
     if user.tipo == 'empresa':
         template = 'registration/perfil_empresa.html'
         context = {
-            'user': user
+            'user': user,
+            'total_vendas': total_vendas,
+            'total_produtos': total_produtos,
         }
     
     # Caso seja funcionário → envia dados de usuário + funcionário
