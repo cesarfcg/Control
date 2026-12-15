@@ -4,9 +4,9 @@ O **Control** é um sistema web de gestão empresarial que centraliza o cadastro
 
 ## Documentação
 
-- [Manual do usuário](cesarfcg.github.io/control/manual-usuario.html): tarefas comuns para empresas e funcionários.
-- [Manual técnico](cesarfcg.github.io/control/manual-tecnico.html): instalação, configuração, arquitetura e dados.
-- [Site de documentação](cesarfcg.github.io/control): página inicial da documentação, publicada pelo GitHub Pages.
+- [Manual do usuário](https://cesarfcg.github.io/control/manual-usuario.html): tarefas comuns para empresas e funcionários.
+- [Manual técnico](https://cesarfcg.github.io/control/manual-tecnico.html): instalação, configuração, arquitetura e dados.
+- [Site de documentação](https://cesarfcg.github.io/control): página inicial da documentação, publicada pelo GitHub Pages.
 
 ## Tecnologias previstas e utilizadas
 
